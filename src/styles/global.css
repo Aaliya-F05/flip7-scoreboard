@@ -357,12 +357,13 @@ button {
 }
 
 .round-control-row {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin: 8px 0 18px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .round-label {
@@ -370,15 +371,19 @@ button {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: clamp(1.45rem, 5.4vw, 1.75rem);
+  line-height: 1.1;
   color: var(--heading-setup);
   letter-spacing: 0.03em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .next-round-btn {
   padding: 6px 20px;
   min-height: 38px;
   font-size: 1.05rem;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* Scoreboard Grid */
