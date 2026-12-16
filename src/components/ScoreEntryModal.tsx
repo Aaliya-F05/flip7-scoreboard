@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { CSSProperties, FormEvent, useEffect, useState } from 'react';
 import { AlertTriangle, Plus, X } from 'lucide-react';
 import { Player } from '../types';
 
@@ -10,6 +10,31 @@ interface ScoreEntryModalProps {
 }
 
 type EntryMode = 'add' | 'manual';
+
+interface ViewportRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+function readVisualViewport(): ViewportRect {
+  const vv = window.visualViewport;
+  if (vv) {
+    return {
+      top: vv.offsetTop,
+      left: vv.offsetLeft,
+      width: vv.width,
+      height: vv.height,
+    };
+  }
+  return {
+    top: 0,
+    left: 0,
+    width: window.innerWidth,
+    height: window.innerHeight,
+  };
+}
 
 export function ScoreEntryModal({
   player,
@@ -23,6 +48,50 @@ export function ScoreEntryModal({
     player.pendingScore > 0 ? String(player.pendingScore) : ''
   );
   const [error, setError] = useState<string | null>(null);
+  const [viewport, setViewport] = useState<ViewportRect>(readVisualViewport);
+
+  useEffect(() => {
+    const scrollY = window.scrollY;
+    const prevPosition = document.body.style.position;
+    const prevTop = document.body.style.top;
+    const prevWidth = document.body.style.width;
+    const prevOverflow = document.body.style.overflow;
+
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.width = '100%';
+    document.body.style.overflow = 'hidden';
+
+    const syncViewport = () => {
+      setViewport(readVisualViewport());
+    };
+
+    syncViewport();
+
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', syncViewport);
+    vv?.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+
+    return () => {
+      vv?.removeEventListener('resize', syncViewport);
+      vv?.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+
+      document.body.style.position = prevPosition;
+      document.body.style.top = prevTop;
+      document.body.style.width = prevWidth;
+      document.body.style.overflow = prevOverflow;
+      window.scrollTo(0, scrollY);
+    };
+  }, []);
+
+  const handleInputFocus = () => {
+    const sync = () => setViewport(readVisualViewport());
+    requestAnimationFrame(sync);
+    window.setTimeout(sync, 120);
+    window.setTimeout(sync, 300);
+  };
 
   const handleModeSwitch = (nextMode: EntryMode) => {
     setMode(nextMode);
@@ -66,15 +135,31 @@ export function ScoreEntryModal({
     onClose();
   };
 
+  const backdropStyle = {
+    top: `${viewport.top}px`,
+    left: `${viewport.left}px`,
+    width: `${viewport.width}px`,
+    height: `${viewport.height}px`,
+    '--vv-offset-top': `${viewport.top}px`,
+  } as CSSProperties;
+
+  const isCompactHeight = viewport.height < 430;
+
   return (
     <div
-      className="modal-backdrop"
+      className="modal-backdrop score-modal-backdrop"
+      style={backdropStyle}
       role="dialog"
       aria-modal="true"
       aria-labelledby="score-modal-title"
       onClick={onClose}
     >
-      <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
+      <div
+        className={`modal-panel score-modal-panel ${
+          isCompactHeight ? 'is-compact-height' : ''
+        }`}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <h2
             id="score-modal-title"
@@ -141,11 +226,11 @@ export function ScoreEntryModal({
                 inputMode="numeric"
                 min={0}
                 step={1}
-                autoFocus
                 className="score-number-input"
                 style={{ color: player.color, caretColor: player.color }}
                 placeholder="Points"
                 value={cardInput}
+                onFocus={handleInputFocus}
                 onChange={(e) => {
                   setCardInput(e.target.value);
                   if (error) setError(null);
@@ -176,11 +261,11 @@ export function ScoreEntryModal({
                 inputMode="numeric"
                 min={0}
                 step={1}
-                autoFocus
                 className="score-number-input"
                 style={{ color: player.color, caretColor: player.color }}
                 placeholder="Total round score"
                 value={manualInput}
+                onFocus={handleInputFocus}
                 onChange={(e) => {
                   setManualInput(e.target.value);
                   if (error) setError(null);
