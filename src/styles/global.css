@@ -359,8 +359,8 @@ button {
 .round-control-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 18px;
+  justify-content: space-between;
+  gap: 12px;
   margin: 8px 0 18px;
   flex-wrap: wrap;
 }
